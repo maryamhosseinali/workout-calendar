@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Workout Calendar</title>
+  <meta name="description" content="Plan and log workouts, calories and weight. Works offline; data stays on your phone.">
+  <meta name="theme-color" content="#0f766e" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b3f3b" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Workouts">
+  <meta name="color-scheme" content="light dark">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="updateBanner" class="banner banner-update" hidden>
+    <button type="button" id="updateBtn">Update available – tap to reload</button>
+  </div>
+  <div id="storageBanner" class="banner banner-warn" role="alert" hidden>
+    Storage is unavailable, so nothing can be saved. Open this app in Safari and use Share → Add to Home Screen.
+  </div>
+
+  <main class="wrap">
+    <header class="app-header">
+      <div class="title-row">
+        <h1>Workout Calendar</h1>
+        <span class="pill" id="offlinePill">● Works offline</span>
+      </div>
+      <p class="tagline">Plan your A/B/C days, log workouts, calories and weight.</p>
+    </header>
+
+    <p class="privacy">🔒 Saved only on this phone. Use <a href="#backup">Backup</a> now and then.</p>
+
+    <section class="stats" aria-label="Stats">
+      <div class="stat"><span class="stat-num" id="statWeek">0</span><span class="stat-label">Workouts this week</span></div>
+      <div class="stat"><span class="stat-num" id="statTotal">0</span><span class="stat-label">Total workouts</span></div>
+      <div class="stat cal"><span class="stat-num" id="statCalIn">0</span><span class="stat-label">Calories eaten this week</span></div>
+      <div class="stat cal"><span class="stat-num" id="statCalOut">0</span><span class="stat-label">Calories burned this week</span></div>
+    </section>
+
+    <section class="card goal" id="goalCard" aria-label="Weight goal"></section>
+
+    <section class="card calendar" aria-label="Calendar">
+      <div class="cal-head">
+        <button type="button" class="icon-btn" id="prevMonth" aria-label="Previous month">‹</button>
+        <h2 id="monthLabel"></h2>
+        <button type="button" class="icon-btn" id="nextMonth" aria-label="Next month">›</button>
+        <button type="button" class="btn small" id="todayBtn">Today</button>
+      </div>
+      <div class="weekdays" aria-hidden="true">
+        <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+      </div>
+      <div class="grid" id="calGrid" role="grid"></div>
+      <div class="legend">
+        <span><i class="dot dot-w"></i> Workout</span>
+        <span><i class="dot dot-c"></i> Calories</span>
+        <span><b>A</b> plan · <b>★</b> custom</span>
+      </div>
+    </section>
+
+    <section class="card day" id="dayPanel" aria-label="Selected day">
+      <div class="day-head">
+        <h2 id="dayTitle"></h2>
+        <span class="saved" id="savedMsg" aria-live="polite"></span>
+      </div>
+
+      <div class="types" id="typeBtns" role="group" aria-label="Workout type">
+        <button type="button" data-type="A">Day A</button>
+        <button type="button" data-type="B">Day B</button>
+        <button type="button" data-type="C">Day C</button>
+        <button type="button" data-type="custom">Custom</button>
+        <button type="button" data-type="rest">Rest</button>
+      </div>
+      <p class="hint" id="plannedHint"></p>
+
+      <div id="exerciseList" class="ex-list"></div>
+      <button type="button" class="btn ghost full" id="addExercise" hidden>+ Add an exercise</button>
+
+      <div class="fields">
+        <label class="field cal">Calories eaten (whole day)
+          <input type="number" inputmode="numeric" min="0" step="1" id="calIn" placeholder="kcal">
+        </label>
+        <label class="field cal">Calories burned
+          <input type="number" inputmode="numeric" min="0" step="1" id="calOut" placeholder="kcal">
+        </label>
+        <label class="field">Weight (kg)
+          <input type="number" inputmode="decimal" min="0" step="0.1" id="weight" placeholder="kg">
+        </label>
+      </div>
+      <label class="field">Notes
+        <textarea id="notes" rows="3" placeholder="How did it go?"></textarea>
+      </label>
+      <button type="button" class="btn danger-ghost full" id="clearDay">Clear this day</button>
+    </section>
+
+    <section class="card settings" id="settings" aria-label="Settings">
+      <h2>Settings</h2>
+
+      <h3>Weight goal</h3>
+      <div class="fields">
+        <label class="field">Start weight (kg)
+          <input type="number" inputmode="decimal" min="0" step="0.1" id="startWeight" placeholder="kg">
+        </label>
+        <label class="field">Goal weight (kg)
+          <input type="number" inputmode="decimal" min="0" step="0.1" id="goalWeight" placeholder="kg">
+        </label>
+      </div>
+
+      <h3>Weekly schedule</h3>
+      <p class="hint">Which plan you aim to do on each weekday. Shown faintly on the calendar.</p>
+      <div class="schedule" id="schedule"></div>
+
+      <h3>Workout plans</h3>
+      <div class="types small-types" id="planTabs" role="tablist">
+        <button type="button" data-plan="A">Day A</button>
+        <button type="button" data-plan="B">Day B</button>
+        <button type="button" data-plan="C">Day C</button>
+      </div>
+      <div id="planEditor" class="ex-list"></div>
+      <button type="button" class="btn ghost full" id="addPlanExercise">+ Add an exercise to this plan</button>
+
+      <h3 id="backup">Backup</h3>
+      <p class="hint">Your data lives only in this app on this phone. Save a backup file to Files or iCloud now and then.</p>
+      <div class="btn-row">
+        <button type="button" class="btn" id="backupBtn">Backup now</button>
+        <label class="btn ghost file-btn">Restore from file
+          <input type="file" id="restoreInput" accept="application/json,.json">
+        </label>
+      </div>
+      <p class="hint" id="lastBackup"></p>
+
+      <h3>Danger zone</h3>
+      <button type="button" class="btn danger-ghost full" id="eraseAll">Erase all data</button>
+    </section>
+
+    <footer class="foot">Workout Calendar · <span id="versionLabel"></span></footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
