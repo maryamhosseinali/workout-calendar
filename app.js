@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v1.0.0'; // keep in step with VERSION in sw.js
+  const APP_VERSION = 'v1.1.0'; // keep in step with VERSION in sw.js
   const KEY = 'workoutCalendarV1';
   const WORKOUT_TYPES = ['A', 'B', 'C', 'custom'];
   const TYPE_LABEL = { A: 'Day A', B: 'Day B', C: 'Day C', custom: 'Custom', rest: 'Rest' };
@@ -19,22 +19,35 @@
       schedule: { 1: 'A', 3: 'B', 5: 'C' },
       plans: {
         A: [
-          ex('Squat', 'Feet shoulder-width, sit back and down, chest up.', 3, '8'),
-          ex('Bench press', 'Lower the bar to mid-chest, press up.', 3, '8'),
-          ex('Bent-over row', 'Hinge at hips, pull the bar to your belly.', 3, '10'),
-          ex('Plank', 'Straight line from head to heels.', 3, '30s')
+          ex("Dumbbell Goblet Squat", "Hold 1 dumbbell at your chest · Easier start: sit-to-stand from bench", 3, "10"),
+          ex("Chest Press", "Hoist chest / shoulder press machine — sit & push handles forward", 3, "10"),
+          ex("Shoulder Press", "Same Hoist machine, set to shoulder press", 2, "10"),
+          ex("Leg Press", "Hoist H4400 — sit & push platform with feet", 3, "10"),
+          ex("Dumbbell Hip Thrust", "Glutes · Upper back against the adjustable bench, 1 dumbbell across your hips · push through heels, squeeze glutes at the top, chin tucked", 3, "10"),
+          ex("Pec Fly", "Hoist pec fly / rear delt machine — fly setting", 2, "12"),
+          ex("Knee Raises", "Captain's chair — back on pad, lift knees", 2, "10"),
+          ex("Dead Bug", "Core · Lie on your back, arms up, knees bent · slowly lower opposite arm + leg, keep your low back pressed into the floor", 2, "8 each side")
         ],
         B: [
-          ex('Deadlift', 'Flat back, push the floor away, stand tall.', 3, '5'),
-          ex('Overhead press', 'Brace your core, press straight overhead.', 3, '8'),
-          ex('Lat pulldown', 'Pull the bar to your upper chest.', 3, '10'),
-          ex('Walking lunges', 'Long steps, back knee towards the floor.', 3, '10 / leg')
+          ex("Dumbbell Romanian Deadlift", "Dumbbells in your hands, push hips back, flat back", 3, "10"),
+          ex("Assisted Pull-Ups", "Pull-up / dip tower — feet on step platform to help you up · your lat pulldown swap", 3, "8"),
+          ex("One-Arm Dumbbell Row", "Knee + hand on bench, pull dumbbell to your hip", 3, "10 each side"),
+          ex("Leg Curl", "Hoist H4400 leg pads — curl pads toward you", 3, "12"),
+          ex("Step-Ups", "Glutes · Step platform or low bench · whole foot on the step, push through your heel and stand tall · add dumbbells when bodyweight feels easy", 2, "8 each leg"),
+          ex("Preacher Curl", "White preacher curl machine — pin-loaded", 2, "12"),
+          ex("Back Extension", "Hyperextension bench — hinge at hips, come up to straight", 2, "12"),
+          ex("Stability Ball Crunch", "Core · Stability ball under your low back, feet flat on floor · curl ribs toward hips, small slow movement", 2, "12")
         ],
         C: [
-          ex('Leg press', 'Lower until knees are at about 90°.', 3, '10'),
-          ex('Incline dumbbell press', 'Bench at about 30°, press up and together.', 3, '10'),
-          ex('Seated cable row', 'Sit tall, pull handles to your ribs.', 3, '12'),
-          ex('Bicycle crunch', 'Slow and controlled, elbow to opposite knee.', 3, '15 / side')
+          ex("Leg Press", "Hoist H4400 — sit & push platform with feet", 3, "12"),
+          ex("Seated Cable Row", "Hoist H4400 cable pulley — sit, pull handle to stomach", 3, "10"),
+          ex("Dumbbell Floor Press", "Lie on floor, press dumbbells up — elbows stop at floor", 2, "10"),
+          ex("Rear Delt Fly", "Hoist pec fly / rear delt machine — rear delt setting", 2, "12"),
+          ex("Leg Extension", "Hoist H4400 leg pads — straighten knees", 2, "12"),
+          ex("Dumbbell Sumo Squat", "Glutes · Wide stance, toes slightly out, hold 1 dumbbell between your legs · knees track over toes, squeeze glutes as you stand", 3, "10"),
+          ex("Cable Triceps Pushdown", "Hoist H4400 high pulley — push the handle down, elbows tucked · start on the lightest 1–2 pins", 2, "10-12"),
+          ex("Ab Crunch", "Hoist ab crunch / low back machine — crunch setting", 2, "12"),
+          ex("Plank", "Core · Forearms on floor (or on the bench to make it easier) · straight line from head to heels, squeeze glutes and breathe", 2, "30 sec")
         ]
       },
       lastBackup: null

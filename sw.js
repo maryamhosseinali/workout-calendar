@@ -1,5 +1,5 @@
 /* Workout Calendar service worker: cache-first app shell. */
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.1.0';
 const CACHE = 'workout-calendar-' + VERSION;
 const SHELL = [
   './',
