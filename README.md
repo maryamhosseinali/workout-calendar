@@ -12,7 +12,10 @@ any server, and this repository contains no personal data. Use **Backup now** in
 - Quick-add calories, weight stepper, mood and notes per day
 - **Programs**: a set of A/B/C workouts + weekly schedule for a date range (default 1 month).
   Extend by a week or month, or start a new program – old ones are kept, and logged days keep what you did.
-- Weight goal progress, weekly target, backup/restore to a file
+- **Body check-ins** weekly, every 2 weeks or monthly: weight, waist, hips, chest, upper arm, thigh (cm)
+  and body-fat %, with change since last/start, trend lines, waist-to-hip and waist-to-height ratios
+- Weight goal progress, weekly target, backup/restore to a file (all under the ⚙️ gear)
+- Warm "milk tea" theme: muscovado tea 60 %, condensed milk 30 %, sage accent 10 %, light and dark
 
 ## Install on iPhone
 1. Open the GitHub Pages link in **Safari**.

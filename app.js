@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v1.2.0'; // keep in step with VERSION in sw.js
+  const APP_VERSION = 'v1.4.0'; // keep in step with VERSION in sw.js
   const KEY = 'workoutCalendarV1';
   const WORKOUT_TYPES = ['A', 'B', 'C', 'custom'];
   const TYPE_META = {
@@ -14,7 +14,18 @@
   };
   const MOODS = [['😫', 'Tough'], ['😕', 'Meh'], ['🙂', 'OK'], ['😄', 'Good'], ['🤩', 'Amazing']];
   const WEEKDAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
-  const CONFETTI_COLORS = ['#0f766e', '#14b8a6', '#ea580c', '#fb923c', '#7c3aed', '#2563eb', '#facc15'];
+  const MEASURES = [ // [key, label, unit, where to measure]
+    ['weight', 'Weight', 'kg', 'Morning, before breakfast'],
+    ['waist', 'Waist', 'cm', 'At belly-button level, relaxed'],
+    ['hips', 'Hips', 'cm', 'Widest part of your bottom'],
+    ['chest', 'Chest', 'cm', 'Fullest part, arms down'],
+    ['arm', 'Upper arm', 'cm', 'Halfway shoulder to elbow, relaxed'],
+    ['thigh', 'Thigh', 'cm', 'Widest part, same leg each time'],
+    ['bodyFat', 'Body fat', '%', 'From a smart scale, if you have one']
+  ];
+  const LOWER_IS_BETTER = ['weight', 'waist', 'hips', 'bodyFat'];
+  const EVERY = { weekly: 'every week', biweekly: 'every 2 weeks', monthly: 'every month' };
+  const CONFETTI_COLORS = ['#6B4226', '#8A5A36', '#D9A877', '#FBF3E2', '#A9501C', '#56744A', '#9DBA88'];
 
   /* ---------- Default program (generic: no personal numbers here) ---------- */
   function ex(name, desc, sets, reps) { return { name, desc, sets, reps, kg: null }; }
@@ -69,10 +80,10 @@
     };
   }
   function defaultSettings() {
-    return { startWeight: null, goalWeight: null, weeklyTarget: 3, programs: [], lastBackup: null };
+    return { startWeight: null, goalWeight: null, weeklyTarget: 3, programs: [], lastBackup: null, measureEvery: 'biweekly', heightCm: null };
   }
   function freshData() {
-    const d = { entries: {}, settings: defaultSettings() };
+    const d = { entries: {}, measurements: {}, settings: defaultSettings() };
     d.settings.programs.push(makeProgram(todayStr()));
     return d;
   }
@@ -125,7 +136,7 @@
     return out;
   }
   function normalize(raw) {
-    const data = { entries: {}, settings: defaultSettings() };
+    const data = { entries: {}, measurements: {}, settings: defaultSettings() };
     raw = raw && typeof raw === 'object' ? raw : {};
     const rs = raw.settings && typeof raw.settings === 'object' ? raw.settings : {};
     const s = data.settings;
@@ -133,6 +144,15 @@
     s.goalWeight = numOrNull(rs.goalWeight);
     s.weeklyTarget = Math.min(7, Math.max(1, numOrNull(rs.weeklyTarget) || 3));
     s.lastBackup = isYmd(rs.lastBackup) ? rs.lastBackup : null;
+    s.measureEvery = EVERY[rs.measureEvery] ? rs.measureEvery : 'biweekly';
+    s.heightCm = numOrNull(rs.heightCm);
+    const ms = raw.measurements && typeof raw.measurements === 'object' ? raw.measurements : {};
+    Object.keys(ms).forEach((k) => {
+      if (!isYmd(k) || !ms[k]) return;
+      const m = { notes: typeof ms[k].notes === 'string' ? ms[k].notes : '' };
+      MEASURES.forEach(([key]) => { m[key] = numOrNull(ms[k][key]); });
+      data.measurements[k] = m;
+    });
 
     const entries = raw.entries && typeof raw.entries === 'object' ? raw.entries : {};
     Object.keys(entries).forEach((k) => {
@@ -328,6 +348,12 @@
       line.appendChild(document.createTextNode('📚 No program running today · '));
       line.appendChild(el('a', { href: '#settings', text: 'set one up', onclick: openSettings }));
     }
+    if (daysBetween(today, nextDue()) <= 0) {
+      line.appendChild(el('a', {
+        class: 'hero-due', href: '#bodyCard', text: '📏 Body check-in due – tap to add',
+        onclick: (ev) => { ev.preventDefault(); openBodyForm(today); }
+      }));
+    }
 
     // Call to action
     const cta = $('heroCta');
@@ -354,7 +380,22 @@
       cta.hidden = true;
     }
   }
-  function openSettings() { $('settings').open = true; }
+  function openSettings(ev, targetId) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    const sheet = $('settings');
+    sheet.hidden = false;
+    document.body.classList.add('sheet-open');
+    renderSettings();
+    renderBody();
+    const target = typeof targetId === 'string' ? $(targetId) : null;
+    if (target) target.scrollIntoView({ block: 'start' }); else sheet.scrollTop = 0;
+    $('closeSettings').focus({ preventScroll: true });
+  }
+  function closeSettings() {
+    $('settings').hidden = true;
+    document.body.classList.remove('sheet-open');
+    $('openSettings').focus({ preventScroll: true });
+  }
 
   /* ---------- Stats ---------- */
   function renderStats() {
@@ -457,6 +498,7 @@
       const dots = el('span', { class: 'dots' });
       if (isWorkout(e)) dots.appendChild(el('i', { class: 'dot dot-w' }));
       if (e && (e.calIn != null || e.calOut != null)) dots.appendChild(el('i', { class: 'dot dot-c' }));
+      if (data.measurements[key]) dots.appendChild(el('i', { class: 'dot dot-m' }));
       const label = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) +
         (e && e.type ? ', ' + TYPE_META[e.type].label : tagText ? ', planned Day ' + tagText : '');
       grid.appendChild(el('button', {
@@ -703,6 +745,204 @@
       openEdits.clear();
       save();
       renderAll();
+    });
+  }
+
+  /* ---------- Body check-ins ---------- */
+  function checkinDates() { return Object.keys(data.measurements).sort(); }
+  function nextDue() {
+    const ds = checkinDates();
+    if (!ds.length) return todayStr();
+    const last = ds[ds.length - 1];
+    const ev = data.settings.measureEvery;
+    return ev === 'weekly' ? addDays(last, 7) : ev === 'monthly' ? addMonths(last, 1) : addDays(last, 14);
+  }
+  const fmt1 = (n) => (Math.round(n * 10) / 10).toLocaleString(undefined, { maximumFractionDigits: 1 });
+  function deltaEl(key, diff, label) {
+    if (diff == null || Math.abs(diff) < 0.05) return el('span', { text: '= ' + label });
+    const cls = LOWER_IS_BETTER.includes(key) ? (diff < 0 ? '' : 'up') : 'n';
+    return el('span', null, [el('b', { class: cls, text: (diff < 0 ? '▼' : '▲') + fmt1(Math.abs(diff)) }), ' ' + label]);
+  }
+  function sparkline(vals) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 100 26');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('class', 'spark');
+    svg.setAttribute('aria-hidden', 'true');
+    const min = Math.min(...vals), max = Math.max(...vals), span = max - min || 1;
+    const pts = vals.map((v, i) => [4 + (i / (vals.length - 1)) * 92, 22 - ((v - min) / span) * 18]);
+    const pl = document.createElementNS(NS, 'polyline');
+    pl.setAttribute('points', pts.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' '));
+    pl.setAttribute('vector-effect', 'non-scaling-stroke');
+    svg.appendChild(pl);
+    const c = document.createElementNS(NS, 'circle');
+    const last = pts[pts.length - 1];
+    c.setAttribute('cx', last[0]); c.setAttribute('cy', last[1]); c.setAttribute('r', '2.6');
+    svg.appendChild(c);
+    return svg;
+  }
+  function renderBody() {
+    const today = todayStr();
+    const ds = checkinDates();
+    const due = nextDue();
+    const n = daysBetween(today, due);
+    const dueEl = $('bodyDue');
+    dueEl.className = 'due' + (n <= 0 ? ' now' : '');
+    dueEl.textContent = n <= 0 ? (ds.length ? '⏰ Due now' : '✨ Start now') : 'Next in ' + n + ' day' + (n === 1 ? '' : 's');
+    const every = EVERY[data.settings.measureEvery];
+    $('bodyHint').textContent = ds.length
+      ? 'Last check-in ' + shortDate(ds[ds.length - 1]) + ' · ' + every + ' · next ' + shortDate(due) + '.'
+      : 'Measure ' + every + ' to see changes the scale can\u2019t show. Waist going down while weight stays the same means less fat and more muscle 💪';
+
+    // Summary tiles
+    const grid = $('bodySummary');
+    grid.textContent = '';
+    MEASURES.forEach(([key, label, unit]) => {
+      const series = ds.filter((d) => data.measurements[d][key] != null).map((d) => data.measurements[d][key]);
+      if (!series.length) return;
+      const latest = series[series.length - 1];
+      const tile = el('div', { class: 'm-tile' }, [
+        el('div', { class: 'm-label', text: label }),
+        el('div', { class: 'm-value' }, [fmt1(latest), el('small', { text: unit })])
+      ]);
+      if (series.length > 1) {
+        tile.appendChild(el('div', { class: 'm-delta' }, [
+          deltaEl(key, latest - series[series.length - 2], 'vs last'), ' · ',
+          deltaEl(key, latest - series[0], 'since start')
+        ]));
+        tile.appendChild(sparkline(series));
+      } else {
+        tile.appendChild(el('div', { class: 'm-delta', text: 'First check-in' }));
+      }
+      grid.appendChild(tile);
+    });
+
+    // Ratios from the latest check-in that has them
+    const ratios = $('bodyRatios');
+    ratios.textContent = '';
+    const latestWith = (keys) => { for (let i = ds.length - 1; i >= 0; i--) { const m = data.measurements[ds[i]]; if (keys.every((k) => m[k] != null)) return m; } return null; };
+    const wh = latestWith(['waist', 'hips']);
+    if (wh && wh.hips > 0) {
+      ratios.appendChild(el('div', { class: 'ratio' }, [
+        el('div', null, ['Waist-to-hip ', el('b', { text: (wh.waist / wh.hips).toFixed(2) })]),
+        el('span', { text: 'lower is healthier · common guides: under 0.85 (women), 0.90 (men)' })
+      ]));
+    }
+    const h = data.settings.heightCm;
+    const w = latestWith(['waist']);
+    if (w && h > 0) {
+      ratios.appendChild(el('div', { class: 'ratio' }, [
+        el('div', null, ['Waist-to-height ', el('b', { text: (w.waist / h).toFixed(2) })]),
+        el('span', { text: 'under 0.50 is a common healthy guide' })
+      ]));
+    }
+
+    const addBtn = $('bodyAddBtn');
+    addBtn.textContent = data.measurements[today] ? '✏️ Edit today\u2019s check-in' : '＋ Add a check-in';
+    addBtn.hidden = !$('bodyForm').hidden;
+
+    // History
+    $('bodyCount').textContent = ds.length ? '(' + ds.length + ')' : '';
+    $('bodyHistoryBox').hidden = !ds.length;
+    const hist = $('bodyHistory');
+    hist.textContent = '';
+    ds.slice().reverse().forEach((d) => {
+      const m = data.measurements[d];
+      const vals = MEASURES.filter(([k]) => m[k] != null).map(([k, label, unit]) => label + ' ' + fmt1(m[k]) + (unit === '%' ? '%' : ' ' + unit)).join(' · ');
+      hist.appendChild(el('button', { type: 'button', class: 'h-row', onclick: () => openBodyForm(d) }, [
+        el('div', null, [
+          el('div', { class: 'h-date', text: parseYmd(d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) }),
+          el('div', { class: 'h-vals', text: vals || (m.notes ? m.notes : '—') })
+        ]),
+        el('span', { class: 'h-edit', text: 'Edit' })
+      ]));
+    });
+
+    // Settings bits
+    $('measureEvery').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === data.settings.measureEvery ? 'true' : 'false'));
+    if (document.activeElement !== $('heightCm')) $('heightCm').value = h != null ? h : '';
+  }
+  function previousCheckin(date, key) {
+    const ds = checkinDates().filter((d) => d < date);
+    for (let i = ds.length - 1; i >= 0; i--) if (data.measurements[ds[i]][key] != null) return data.measurements[ds[i]][key];
+    return null;
+  }
+  function fillBodyForm(date) {
+    const m = data.measurements[date];
+    const e = getEntry(date);
+    MEASURES.forEach(([key]) => {
+      const inp = $('m_' + key);
+      let v = m ? m[key] : null;
+      if (v == null && key === 'weight' && e && e.weight != null) v = e.weight;
+      inp.value = v != null ? v : '';
+      const prev = previousCheckin(date, key);
+      inp.placeholder = prev != null ? 'last ' + fmt1(prev) : '–';
+    });
+    $('bodyNotes').value = m ? m.notes : '';
+    $('bodyDelete').hidden = !m;
+    $('bodySave').textContent = m ? 'Save changes' : 'Save check-in';
+  }
+  function openBodyForm(date) {
+    $('bodyForm').hidden = false;
+    $('bodyAddBtn').hidden = true;
+    $('bodyDate').value = date;
+    fillBodyForm(date);
+    $('bodyCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function closeBodyForm() {
+    $('bodyForm').hidden = true;
+    renderBody();
+  }
+  function bindBody() {
+    const box = $('bodyInputs');
+    MEASURES.forEach(([key, label, unit, tip]) => {
+      box.appendChild(el('label', null, [
+        label + ' (' + unit + ')',
+        el('small', { text: tip }),
+        el('input', { type: 'number', inputmode: 'decimal', min: '0', step: '0.1', id: 'm_' + key })
+      ]));
+    });
+    $('bodyAddBtn').addEventListener('click', () => openBodyForm(todayStr()));
+    $('bodyCancel').addEventListener('click', closeBodyForm);
+    $('bodyDate').addEventListener('change', (ev) => {
+      if (!isYmd(ev.target.value)) { ev.target.value = todayStr(); }
+      fillBodyForm(ev.target.value);
+    });
+    $('bodyForm').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const date = isYmd($('bodyDate').value) ? $('bodyDate').value : todayStr();
+      const m = { notes: $('bodyNotes').value.trim() };
+      let any = false;
+      MEASURES.forEach(([key]) => { m[key] = numOrNull($('m_' + key).value); if (m[key] != null) any = true; });
+      if (!any) { toast('Add at least one measurement'); return; }
+      data.measurements[date] = m;
+      if (m.weight != null) ensureEntry(date).weight = m.weight;
+      save(true);
+      toast('Check-in saved 📏', 1800);
+      $('bodyForm').hidden = true;
+      renderAll();
+    });
+    $('bodyDelete').addEventListener('click', () => {
+      const date = $('bodyDate').value;
+      if (!data.measurements[date]) return;
+      if (!confirm('Delete the check-in on ' + shortDate(date) + '?')) return;
+      delete data.measurements[date];
+      save();
+      $('bodyForm').hidden = true;
+      renderAll();
+    });
+    $('measureEvery').addEventListener('click', (ev) => {
+      const b = ev.target.closest('button[data-v]');
+      if (!b) return;
+      data.settings.measureEvery = b.dataset.v;
+      save();
+      renderBody(); renderHero();
+    });
+    $('heightCm').addEventListener('input', (ev) => {
+      data.settings.heightCm = numOrNull(ev.target.value);
+      save();
+      renderBody();
     });
   }
 
@@ -970,6 +1210,7 @@
     renderHero();
     renderStats();
     renderGoal();
+    renderBody();
     renderCalendar();
     renderDay();
     renderSettings();
@@ -999,9 +1240,14 @@
       renderCalendar();
     });
     $('todayBtn').addEventListener('click', () => selectDate(todayStr(), false));
+    $('openSettings').addEventListener('click', () => openSettings());
+    $('closeSettings').addEventListener('click', closeSettings);
+    $('privacyBackupLink').addEventListener('click', (ev) => openSettings(ev, 'backup'));
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('settings').hidden) closeSettings(); });
 
     bindDayFields();
     bindSettings();
+    bindBody();
     renderAll();
     registerSW();
 

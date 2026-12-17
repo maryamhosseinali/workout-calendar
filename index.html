@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Workout Calendar</title>
   <meta name="description" content="Plan and log workouts, calories and weight. Works offline; data stays on your phone.">
-  <meta name="theme-color" content="#0f766e" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0b1211" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#6B4226" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1F140D" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -30,8 +30,9 @@
     <header class="hero">
       <div class="hero-top">
         <span class="pill">✈️ Works offline</span>
-        <span class="hero-greet" id="greeting">Hi! 👋</span>
+        <button type="button" class="gear" id="openSettings" aria-label="Settings" aria-haspopup="dialog">⚙️</button>
       </div>
+      <p class="hero-greet" id="greeting">Hi! 👋</p>
       <h1>Workout Calendar</h1>
       <p class="tagline">Tap a day, pick your workout, tick off exercises. That's it!</p>
 
@@ -50,14 +51,46 @@
 
     <!-- Stats -->
     <section class="stats" aria-label="Stats">
-      <div class="stat s-teal"><span class="stat-emoji" aria-hidden="true">🗓️</span><span class="stat-num" id="statWeek">0</span><span class="stat-label">Workouts this week</span></div>
-      <div class="stat s-violet"><span class="stat-emoji" aria-hidden="true">🏆</span><span class="stat-num" id="statTotal">0</span><span class="stat-label">Total workouts</span></div>
-      <div class="stat s-orange"><span class="stat-emoji" aria-hidden="true">🍽️</span><span class="stat-num" id="statCalIn">0</span><span class="stat-label">Calories eaten this week</span></div>
-      <div class="stat s-orange2"><span class="stat-emoji" aria-hidden="true">🔥</span><span class="stat-num" id="statCalOut">0</span><span class="stat-label">Calories burned this week</span></div>
+      <div class="stat s-tea"><span class="stat-emoji" aria-hidden="true">🗓️</span><span class="stat-num" id="statWeek">0</span><span class="stat-label">Workouts this week</span></div>
+      <div class="stat s-accent"><span class="stat-emoji" aria-hidden="true">🏆</span><span class="stat-num" id="statTotal">0</span><span class="stat-label">Total workouts</span></div>
+      <div class="stat s-cal"><span class="stat-emoji" aria-hidden="true">🍽️</span><span class="stat-num" id="statCalIn">0</span><span class="stat-label">Calories eaten this week</span></div>
+      <div class="stat s-cal2"><span class="stat-emoji" aria-hidden="true">🔥</span><span class="stat-num" id="statCalOut">0</span><span class="stat-label">Calories burned this week</span></div>
     </section>
 
     <!-- Goal -->
     <section class="card goal" id="goalCard" aria-label="Weight goal"></section>
+
+    <!-- Body check-in -->
+    <section class="card body" id="bodyCard" aria-label="Body measurements">
+      <div class="body-head">
+        <h2>📏 Body check-in</h2>
+        <span class="due" id="bodyDue"></span>
+      </div>
+      <p class="hint" id="bodyHint"></p>
+      <div class="measure-grid" id="bodySummary"></div>
+      <div class="ratios" id="bodyRatios"></div>
+      <button type="button" class="btn full" id="bodyAddBtn">＋ Add a check-in</button>
+
+      <form class="body-form" id="bodyForm" hidden>
+        <label class="field">Date
+          <input type="date" id="bodyDate">
+        </label>
+        <div class="measure-inputs" id="bodyInputs"></div>
+        <label class="field">📝 Notes
+          <input type="text" id="bodyNotes" placeholder="e.g. measured after waking up">
+        </label>
+        <div class="btn-row">
+          <button type="button" class="btn ghost" id="bodyCancel">Cancel</button>
+          <button type="submit" class="btn" id="bodySave">Save check-in</button>
+        </div>
+        <button type="button" class="link-danger" id="bodyDelete" hidden>Delete this check-in</button>
+      </form>
+
+      <details class="body-history" id="bodyHistoryBox">
+        <summary>History <span id="bodyCount"></span></summary>
+        <div id="bodyHistory"></div>
+      </details>
+    </section>
 
     <!-- Calendar -->
     <section class="card calendar" aria-label="Calendar">
@@ -74,6 +107,7 @@
         <div class="legend">
           <span><i class="dot dot-w"></i> Workout</span>
           <span><i class="dot dot-c"></i> Calories</span>
+          <span><i class="dot dot-m"></i> Check-in</span>
         </div>
         <button type="button" class="chip-btn" id="todayBtn">📍 Today</button>
       </div>
@@ -136,22 +170,16 @@
       <button type="button" class="link-danger" id="clearDay">Clear this day</button>
     </section>
 
-    <!-- Backup -->
-    <section class="card backup" id="backup" aria-label="Backup">
-      <h2>💾 Backup</h2>
-      <p class="hint">Your data lives only in this app. Save a backup to Files or iCloud now and then.</p>
-      <div class="btn-row">
-        <button type="button" class="btn" id="backupBtn">Backup now</button>
-        <label class="btn ghost file-btn">Restore from file
-          <input type="file" id="restoreInput" accept="application/json,.json">
-        </label>
-      </div>
-      <p class="hint" id="lastBackup"></p>
-    </section>
+    <footer class="foot">Workout Calendar · <span id="versionLabel"></span></footer>
+  </main>
 
-    <!-- Settings -->
-    <details class="card settings" id="settings">
-      <summary><span>⚙️ Settings & plans</span><span class="chev" aria-hidden="true">▾</span></summary>
+  <div class="sheet" id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <div class="sheet-bar">
+      <h2 id="settingsTitle">⚙️ Settings</h2>
+      <button type="button" class="round-btn" id="closeSettings" aria-label="Close settings">✕</button>
+    </div>
+    <div class="sheet-body">
+
 
       <h3>🎯 Weight goal</h3>
       <div class="fields">
@@ -165,6 +193,17 @@
 
       <label class="field">📆 Workouts per week (target)
         <input type="number" inputmode="numeric" min="1" max="7" step="1" id="weeklyTarget">
+      </label>
+
+      <h3>📏 Body check-ins</h3>
+      <p class="field-label">How often?</p>
+      <div class="seg" id="measureEvery" role="group" aria-label="Check-in frequency">
+        <button type="button" data-v="weekly">Weekly</button>
+        <button type="button" data-v="biweekly">Every 2 weeks</button>
+        <button type="button" data-v="monthly">Monthly</button>
+      </div>
+      <label class="field">Height (cm) <small>optional – for waist-to-height</small>
+        <input type="number" inputmode="decimal" min="0" step="0.5" id="heightCm" placeholder="cm">
       </label>
 
       <h3>📚 Programs</h3>
@@ -199,12 +238,22 @@
         <button type="button" class="link-danger" id="deleteProgram">Delete this program</button>
       </div>
 
+
+
+      <h3 id="backup">💾 Backup</h3>
+      <p class="hint">Your data lives only in this app. Save a backup to Files or iCloud now and then.</p>
+      <div class="btn-row">
+        <button type="button" class="btn" id="backupBtn">Backup now</button>
+        <label class="btn ghost file-btn">Restore from file
+          <input type="file" id="restoreInput" accept="application/json,.json">
+        </label>
+      </div>
+      <p class="hint" id="lastBackup"></p>
+
       <h3>⚠️ Danger zone</h3>
       <button type="button" class="btn danger full" id="eraseAll">Erase all data</button>
-    </details>
-
-    <footer class="foot">Workout Calendar · <span id="versionLabel"></span></footer>
-  </main>
+    </div>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="confetti" id="confetti" aria-hidden="true"></div>
