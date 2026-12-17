@@ -6,6 +6,14 @@ Plain HTML, CSS and JavaScript with no build step.
 **Privacy:** all data is stored in your browser's `localStorage` on your own device. Nothing is sent to
 any server, and this repository contains no personal data. Use **Backup now** in the app to save a copy.
 
+## Features
+- Month calendar with A/B/C plan days, workout and calorie dots
+- Tap-to-check exercise list with progress and a little celebration when you finish
+- Quick-add calories, weight stepper, mood and notes per day
+- **Programs**: a set of A/B/C workouts + weekly schedule for a date range (default 1 month).
+  Extend by a week or month, or start a new program – old ones are kept, and logged days keep what you did.
+- Weight goal progress, weekly target, backup/restore to a file
+
 ## Install on iPhone
 1. Open the GitHub Pages link in **Safari**.
 2. Tap **Share → Add to Home Screen**.
