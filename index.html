@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Workout Calendar</title>
   <meta name="description" content="Plan and log workouts, calories and weight. Works offline; data stays on your phone.">
-  <meta name="theme-color" content="#6B4226" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1F140D" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#1E1B4B" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0A0918" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,6 +15,14 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
+  <script>
+    /* Apply the saved theme before first paint (no flash). */
+    (function () {
+      var t = 'aurora';
+      try { var d = JSON.parse(localStorage.getItem('workoutCalendarV1') || '{}'); if (d.settings && d.settings.theme) t = d.settings.theme; } catch (e) {}
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -51,7 +59,7 @@
 
     <!-- Stats -->
     <section class="stats" aria-label="Stats">
-      <div class="stat s-tea"><span class="stat-emoji" aria-hidden="true">🗓️</span><span class="stat-num" id="statWeek">0</span><span class="stat-label">Workouts this week</span></div>
+      <div class="stat s-pri"><span class="stat-emoji" aria-hidden="true">🗓️</span><span class="stat-num" id="statWeek">0</span><span class="stat-label">Workouts this week</span></div>
       <div class="stat s-accent"><span class="stat-emoji" aria-hidden="true">🏆</span><span class="stat-num" id="statTotal">0</span><span class="stat-label">Total workouts</span></div>
       <div class="stat s-cal"><span class="stat-emoji" aria-hidden="true">🍽️</span><span class="stat-num" id="statCalIn">0</span><span class="stat-label">Calories eaten this week</span></div>
       <div class="stat s-cal2"><span class="stat-emoji" aria-hidden="true">🔥</span><span class="stat-num" id="statCalOut">0</span><span class="stat-label">Calories burned this week</span></div>
@@ -179,6 +187,8 @@
       <button type="button" class="round-btn" id="closeSettings" aria-label="Close settings">✕</button>
     </div>
     <div class="sheet-body">
+      <h3>🎨 Theme</h3>
+      <div class="themes" id="themePicker" role="group" aria-label="Theme"></div>
 
 
       <h3>🎯 Weight goal</h3>

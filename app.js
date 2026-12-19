@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v1.4.0'; // keep in step with VERSION in sw.js
+  const APP_VERSION = 'v1.5.0'; // keep in step with VERSION in sw.js
   const KEY = 'workoutCalendarV1';
   const WORKOUT_TYPES = ['A', 'B', 'C', 'custom'];
   const TYPE_META = {
@@ -25,7 +25,16 @@
   ];
   const LOWER_IS_BETTER = ['weight', 'waist', 'hips', 'bodyFat'];
   const EVERY = { weekly: 'every week', biweekly: 'every 2 weeks', monthly: 'every month' };
-  const CONFETTI_COLORS = ['#6B4226', '#8A5A36', '#D9A877', '#FBF3E2', '#A9501C', '#56744A', '#9DBA88'];
+  const THEMES = { // name, header colours (for the swatch + status bar), confetti
+    aurora: { name: '🌌 Aurora', sw: 'linear-gradient(135deg, #1E1B4B, #4C1D95 48%, #9D174D)', dots: ['#34F5C5', '#38BDF8', '#F472B6'], bar: ['#1E1B4B', '#0A0918'],
+      confetti: ['#34F5C5', '#38BDF8', '#F472B6', '#A78BFA', '#FB923C', '#FACC15', '#7C3AED'] },
+    sunset: { name: '🌅 Sunset', sw: 'linear-gradient(135deg, #C2410C, #E11D48 50%, #7E22CE)', dots: ['#FDE047', '#FB923C', '#C084FC'], bar: ['#C2410C', '#140A12'],
+      confetti: ['#FDE047', '#FB923C', '#F43F5E', '#DB2777', '#C084FC', '#7E22CE'] },
+    milktea: { name: '🍵 Milk tea', sw: 'linear-gradient(140deg, #4E2E19, #6B4226 55%, #8A5A36)', dots: ['#FBF3E2', '#9DBA88', '#E39A63'], bar: ['#6B4226', '#1F140D'],
+      confetti: ['#6B4226', '#8A5A36', '#D9A877', '#FBF3E2', '#A9501C', '#56744A', '#9DBA88'] },
+    teal: { name: '🌊 Classic teal', sw: 'linear-gradient(140deg, #0F766E, #0D9488 55%, #14B8A6)', dots: ['#CCFBF1', '#FB923C', '#FFFFFF'], bar: ['#0F766E', '#0B1211'],
+      confetti: ['#0F766E', '#14B8A6', '#EA580C', '#FB923C', '#7C3AED', '#2563EB', '#FACC15'] }
+  };
 
   /* ---------- Default program (generic: no personal numbers here) ---------- */
   function ex(name, desc, sets, reps) { return { name, desc, sets, reps, kg: null }; }
@@ -80,7 +89,7 @@
     };
   }
   function defaultSettings() {
-    return { startWeight: null, goalWeight: null, weeklyTarget: 3, programs: [], lastBackup: null, measureEvery: 'biweekly', heightCm: null };
+    return { startWeight: null, goalWeight: null, weeklyTarget: 3, programs: [], lastBackup: null, measureEvery: 'biweekly', heightCm: null, theme: 'aurora' };
   }
   function freshData() {
     const d = { entries: {}, measurements: {}, settings: defaultSettings() };
@@ -145,6 +154,7 @@
     s.weeklyTarget = Math.min(7, Math.max(1, numOrNull(rs.weeklyTarget) || 3));
     s.lastBackup = isYmd(rs.lastBackup) ? rs.lastBackup : null;
     s.measureEvery = EVERY[rs.measureEvery] ? rs.measureEvery : 'biweekly';
+    s.theme = THEMES[rs.theme] ? rs.theme : 'aurora';
     s.heightCm = numOrNull(rs.heightCm);
     const ms = raw.measurements && typeof raw.measurements === 'object' ? raw.measurements : {};
     Object.keys(ms).forEach((k) => {
@@ -268,9 +278,10 @@
   function confetti() {
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const box = $('confetti');
+    const palette = (THEMES[data.settings.theme] || THEMES.aurora).confetti;
     for (let i = 0; i < 70; i++) {
       const c = el('i', {
-        style: 'left:' + (Math.random() * 100) + 'vw;background:' + CONFETTI_COLORS[i % CONFETTI_COLORS.length] +
+        style: 'left:' + (Math.random() * 100) + 'vw;background:' + palette[i % palette.length] +
           ';--dx:' + ((Math.random() - .5) * 160) + 'px;--rot:' + (Math.random() * 720 - 360) + 'deg' +
           ';animation-delay:' + (Math.random() * .35) + 's;animation-duration:' + (1.4 + Math.random() * .9) + 's'
       });
@@ -946,6 +957,35 @@
     });
   }
 
+  /* ---------- Theme ---------- */
+  function applyTheme() {
+    const name = THEMES[data.settings.theme] ? data.settings.theme : 'aurora';
+    document.documentElement.setAttribute('data-theme', name);
+    const metas = document.querySelectorAll('meta[name="theme-color"]');
+    if (metas[0]) metas[0].setAttribute('content', THEMES[name].bar[0]);
+    if (metas[1]) metas[1].setAttribute('content', THEMES[name].bar[1]);
+  }
+  function renderThemePicker() {
+    const box = $('themePicker');
+    box.textContent = '';
+    Object.keys(THEMES).forEach((key) => {
+      const t = THEMES[key];
+      box.appendChild(el('button', {
+        type: 'button', class: 'theme-btn', 'aria-pressed': data.settings.theme === key ? 'true' : 'false',
+        onclick: () => {
+          data.settings.theme = key;
+          applyTheme();
+          save(true);
+          renderThemePicker();
+          toast(t.name + ' theme on ✨');
+        }
+      }, [
+        el('span', { class: 'sw', style: 'background:' + t.sw }, t.dots.map((c) => el('i', { style: 'background:' + c }))),
+        el('span', { class: 'nm', text: t.name })
+      ]));
+    });
+  }
+
   /* ---------- Settings ---------- */
   function renderProgramsList() {
     const box = $('programsList');
@@ -1207,6 +1247,8 @@
 
   /* ---------- Boot ---------- */
   function renderAll() {
+    applyTheme();
+    renderThemePicker();
     renderHero();
     renderStats();
     renderGoal();
